@@ -46,12 +46,13 @@ def invalid(error): return jsonify(error=str(error)),400
 
 @app.get('/')
 def landing():
-    if request.args.get('view')=='app': return send_from_directory(BASE/'webapp','index.html')
+    if request.args.get('view')=='app': return send_from_directory(BASE/'webapp','demo.html')
     return send_from_directory(BASE/'landing','index.html')
 
 @app.get('/app')
 @app.get('/app/<path:route>')
-def workspace(route=''): return send_from_directory(BASE/'webapp','index.html')
+def workspace(route=''):
+    return send_from_directory(BASE/'webapp','index.html' if request.args.get('private')=='1' else 'demo.html')
 
 @app.get('/assets/<path:filename>')
 def assets(filename): return send_from_directory(BASE/'webapp',filename)
