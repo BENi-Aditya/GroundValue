@@ -21,6 +21,7 @@ def access():
         origin=request.headers.get('Origin')
         if origin and urlsplit(origin).netloc!=request.host:
             return jsonify(error='Cross-origin write rejected'),403
+    if os.environ.get('GROUNDVALUE_PUBLIC_WORKSPACE')=='1': return
     token=os.environ.get('GROUNDVALUE_ACCESS_TOKEN','')
     if not token and request.host.split(':')[0] not in ('localhost','127.0.0.1','[::1]'):
         return jsonify(error='Local workspace requires a localhost address.'),403
@@ -46,13 +47,13 @@ def invalid(error): return jsonify(error=str(error)),400
 
 @app.get('/')
 def landing():
-    if request.args.get('view')=='app': return send_from_directory(BASE/'webapp','demo.html')
+    if request.args.get('view')=='app': return send_from_directory(BASE/'webapp','index.html')
     return send_from_directory(BASE/'landing','index.html')
 
 @app.get('/app')
 @app.get('/app/<path:route>')
 def workspace(route=''):
-    return send_from_directory(BASE/'webapp','index.html' if request.args.get('private')=='1' else 'demo.html')
+    return send_from_directory(BASE/'webapp','index.html')
 
 @app.get('/assets/<path:filename>')
 def assets(filename): return send_from_directory(BASE/'webapp',filename)
@@ -65,7 +66,7 @@ def scene(): return send_from_directory(BASE/'landing',request.path.lstrip('/'))
 def health(): return jsonify(status='ok',service='groundvalue-web')
 
 @app.get('/api/session')
-def session(): return jsonify(access_key_required=bool(os.environ.get('GROUNDVALUE_ACCESS_TOKEN')))
+def session(): return jsonify(access_key_required=bool(os.environ.get('GROUNDVALUE_ACCESS_TOKEN')) and os.environ.get('GROUNDVALUE_PUBLIC_WORKSPACE')!='1')
 
 @app.get('/api/settings')
 def settings(): return jsonify(provider_configured=bool(load_key()),storage='Private cloud snapshots' if os.environ.get('VERCEL') else 'SQLite on this server',
